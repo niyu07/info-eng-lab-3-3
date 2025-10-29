@@ -1,3 +1,36 @@
 <resources>
     <string name="app_name">kexp3_04sample</string>
+
+    <!-- Motor commands / labels -->
+    <string name="forward">Forward</string>
+    <string name="forward1">Forward1</string>
+    <string name="forward2">Forward2</string>
+    <string name="forward3">Forward3</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="stop">Stop</string>
+    <string name="backward">Backward</string>
+    <string name="backward1">Backward1</string>
+    <string name="backward2">Backward2</string>
+    <string name="backward3">Backward3</string>
+
+    <!-- Other controls -->
+    <string name="linetrace">LineTrace (currently OFF)</string>
+
+    <!-- Sensor labels (displayed in UI) -->
+    <string name="tp">Temperature</string>
+    <string name="dt">Distance</string>
+
+    <!-- UI texts -->
+    <string name="dest_ip">Destination IP</string>
+    <string name="dest_port">Destination Port</string>
+    <string name="recv_data">Received data</string>
+    <string name="message">Message</string>
+    <string name="state_0">State 0</string>
+    <string name="state_1">State 1</string>
+
+    <!-- Formats -->
+    <string name="dest_ip_format">Destination IP=%1$s</string>
+    <string name="dest_port_format">Destination Port=%1$d</string>
+    <string name="recv_data_format">Received: %1$d %2$s</string>
 </resources>
