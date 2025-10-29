@@ -1,3 +1,25 @@
 <resources>
     <string name="app_name">kexp3_04sample</string>
+    <string name="forward">Forward</string>
+    <string name="left">Left</string>
+    <string name="stop">Stop</string>
+    <string name="right">Right</string>
+    <string name="backward">Backward</string>
+    <string name="linetrace">Linetrace (現在はOFF)</string>
+    <string name="tp">Temperature</string>
+    <string name="dest_ip">宛先IP</string>
+    <string name="dest_port">宛先ポート</string>
+    <string name="recv_data">受信データ</string>
+    <string name="message">メッセージ</string>
+    <string name="state_0">状態0</string>
+    <string name="state_1">状態1</string>
+    <string name="dest_ip_format">宛先IP=%1$s</string>
+    <string name="dest_port_format">宛先ポート=%1$d</string>
+    <string name="recv_data_format">受信データ: %1$d %2$s</string>
+    <string name="forward1">Forward1</string>
+    <string name="forward2">Forward2</string>
+    <string name="forward3">Forward3</string>
+    <string name="backward1">Backward1</string>
+    <string name="backward2">Backward2</string>
+    <string name="backward3">Backward3</string>
 </resources>

@@ -17,23 +17,11 @@ import androidx.core.view.WindowInsetsCompat;
 
 import android.util.Log;
 
-// 発展課題用
-import java.net.*;
-import java.util.Enumeration;
-
 public class MainActivity extends AppCompatActivity {
 
-    private String destAdrs = "10.0.6.139";  // r3pi
-    private int destPort = 50000;
-
-    private TextView tv_destip;
-    private TextView tv_destport;
-
-    private TextView tv_recv;
-    private TextView tv_msg;
-    private TextView[] tv = new TextView[2];
+    private final String destAdrs = "10.0.6.139";  // r3pi
+    private final int destPort = 50000;
     private int count = 0;
-    //private SensingDataView sdView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,135 +34,74 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        tv_destip = findViewById(R.id.tv_destip);
-        tv_destip.setText("Destination IPv4 Address="+destAdrs);
-        tv_destport = findViewById(R.id.tv_destport);
-        tv_destport.setText("Destination Port="+destPort);
+        TextView tv_destip = findViewById(R.id.tv_destip);
+        tv_destip.setText(getString(R.string.dest_ip_format, destAdrs));
+        TextView tv_destport = findViewById(R.id.tv_destport);
+        tv_destport.setText(getString(R.string.dest_port_format, destPort));
 
-        tv_recv = findViewById(R.id.tv_recv);
+        // 受信表示はハンドラで更新
+        TextView tv_recv = findViewById(R.id.tv_recv);
+        tv_recv.setText(getString(R.string.recv_data));
 
-        tv_msg = findViewById(R.id.tv_msg);
-        //TextView tv_ip = findViewById(R.id.tv_msg);
-        //tv_ip.setText(getIpAddress());
-
-        tv[0] = findViewById(R.id.tv0);
-        tv[1] = findViewById(R.id.tv1);
-
-        Button bt_forward = findViewById(R.id.bt_forward);
-        bt_forward.setText("Forward");
+        // ボタン（レイアウト側で text は設定済み）
+        Button bt_forward1 = findViewById(R.id.bt_forward1);
+        Button bt_forward2 = findViewById(R.id.bt_forward2);
+        Button bt_forward3 = findViewById(R.id.bt_forward3);
         Button bt_left = findViewById(R.id.bt_left);
-        bt_left.setText("Left");
         Button bt_stop = findViewById(R.id.bt_stop);
-        bt_stop.setText("Stop");
         Button bt_right = findViewById(R.id.bt_right);
-        bt_right.setText("Right");
-        Button bt_backward = findViewById(R.id.bt_backward);
-        bt_backward.setText("Backward");
+        Button bt_backward1 = findViewById(R.id.bt_backward1);
+        Button bt_backward2 = findViewById(R.id.bt_backward2);
+        Button bt_backward3 = findViewById(R.id.bt_backward3);
 
-        // ボタンを押したときに呼ばれるメソッドを指定
-        bt_forward.setOnClickListener(new ButtonClickListenerMotor("Forward"));
-        bt_stop.setOnClickListener(new ButtonClickListenerMotor("Stop"));
-        // 他のボタン用のリスナも登録してください
+        // クリックで strings.xml の文字列を送信（末尾に改行を付与）
+        bt_forward1.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.forward1)));
+        bt_forward2.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.forward2)));
+        bt_forward3.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.forward3)));
+        bt_left.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.left)));
+        bt_stop.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.stop)));
+        bt_right.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.right)));
+        bt_backward1.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.backward1)));
+        bt_backward2.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.backward2)));
+        bt_backward3.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.backward3)));
 
-        Button bt_linetrace = findViewById(R.id.bt_linetrace);
-        bt_linetrace.setText("Linetrace (現在はOFF)");
-        // ボタンを押したときに呼ばれるメソッドを指定
-        // bt_linetrace.setOnClickListener(new ButtonClickListenerLineTrace());
-
-        Button bt_tp = findViewById(R.id.bt_tp);
-        bt_tp.setText("Temperature");
-        bt_tp.setOnClickListener(new ButtonClickListenerSensor("TP"));
-
-        //sdView = findViewById(R.id.sdView1);
-
-        UDP_Receive udpr;
-        udpr = new UDP_Receive(mHandler);
+        // 既存の受信スレッドを起動
+        UDP_Receive udpr = new UDP_Receive(mHandler);
         udpr.start();
     }
 
     private final Handler mHandler = new Handler(Looper.getMainLooper()) {
         @Override
         public void handleMessage(Message msg) {
-            switch (msg.what) {
-                case 1:
-                    String readMessage = (String) msg.obj;
-                    count++;
-                    tv_recv.setText(count + " 受信: " + readMessage);
-
-                    break;
+            if (msg.what == 1) {
+                String readMessage = (String) msg.obj;
+                count++;
+                TextView tv_recv = findViewById(R.id.tv_recv);
+                tv_recv.setText(getString(R.string.recv_data_format, count, readMessage));
             }
         }
     };
-    class ButtonClickListenerMotor implements OnClickListener{
-        //ボタンを押したときに呼ばれるメソッド
-        String btn;
-        ButtonClickListenerMotor(String arg_btn)
-        {
-            btn = arg_btn;
-        }
 
+    class ButtonClickListenerMotor implements OnClickListener{
+        String btn;
+        ButtonClickListenerMotor(String arg_btn) { btn = arg_btn; }
         public void onClick(View v){
             Log.d("UDP test", "Button Click:"+btn);
-
-            // UDPパケット送信用のソケットを作成
-            // データ送信の実行
-            if (btn.equals("Forward")) {
-                UDP_Send us = new UDP_Send(destAdrs, destPort, "Forward\n");
-
-                try {
-                    us.start();
-                } catch (IllegalThreadStateException e) {
-                    e.printStackTrace();
-                }
-
-                try {
-                    us.join();
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            } else if (btn.equals("Stop")) {
-                UDP_Send us = new UDP_Send(destAdrs, destPort, "Stop\n");
-
-                try {
-                    us.start();
-                } catch (IllegalThreadStateException e) {
-                    e.printStackTrace();
-                }
-
-                try {
-                    us.join();
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
+            String sendStr = btn + "\n"; // 改行を付けて送る
+            UDP_Send us = new UDP_Send(destAdrs, destPort, sendStr);
+            try { us.start(); } catch (IllegalThreadStateException e) { Log.e("UDP", "Thread error", e); }
+            try { us.join(); } catch (InterruptedException e) { Log.e("UDP", "Join error", e); }
         }
     }
 
     class ButtonClickListenerSensor implements OnClickListener{
-        //ボタンを押したときに呼ばれるメソッド
         String btn;
-        ButtonClickListenerSensor(String arg_btn)
-        {
-            btn = arg_btn;
-        }
-
+        ButtonClickListenerSensor(String arg_btn) { btn = arg_btn; }
         public void onClick(View v){
             Log.d("UDP test", "Sensor Button Click");
-
-            // UDPパケット送受信用のソケットを作成
-            UDP_Client uc = new UDP_Client(destAdrs, destPort,
-                    "Sensor="+btn+"\n", mHandler);
-            try {
-                uc.start();
-            } catch (IllegalThreadStateException e) {
-                e.printStackTrace();
-            }
-
-            try {
-                uc.join();
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
+            UDP_Client uc = new UDP_Client(destAdrs, destPort, "Sensor="+btn+"\n", mHandler);
+            try { uc.start(); } catch (IllegalThreadStateException e) { Log.e("UDP", "Thread error", e); }
+            try { uc.join(); } catch (InterruptedException e) { Log.e("UDP", "Join error", e); }
         }
     }
 }
