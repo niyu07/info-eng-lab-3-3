@@ -16,6 +16,8 @@ public class UDP_Send extends Thread
     private DatagramSocket dSocket;
 
     private String sendingMessage;
+    private byte[] sendingBytes;
+    private boolean useRaw = false;
 
     public UDP_Send(String addr, int port, String msg)
     {
@@ -30,6 +32,20 @@ public class UDP_Send extends Thread
         }
     }
 
+    // New constructor to send raw bytes
+    public UDP_Send(String addr, int port, byte[] bytes) {
+        super();
+        setDestAdrs(addr);
+        setDestPort(port);
+        sendingBytes = bytes;
+        useRaw = true;
+        try{
+            dSocket = new DatagramSocket();
+        } catch (SocketException e) {
+            e.printStackTrace();
+        }
+    }
+
     public  void run()
     {
         sendMessage(sendingMessage);
@@ -38,10 +54,18 @@ public class UDP_Send extends Thread
     public String sendMessage(String str)
     {
         byte[] bytes = null;
-        int str_len = str.length();
-        bytes = str.getBytes();
+        int str_len = 0;
+        if (useRaw && sendingBytes != null) {
+            bytes = sendingBytes;
+            str_len = sendingBytes.length;
+        } else {
+            if (str == null) str = "";
+            str = str;
+            str_len = str.length();
+            bytes = str.getBytes();
+        }
         // 送信するパケットの情報を Log.d に表示
-        Log.d("udp", "msg:"+str);
+        Log.d("udp", "msg:" + (useRaw ? "<raw bytes>" : str));
         Log.d("udp", "msgLen:"+str_len);
         Log.d("udp", "addr:"+dAddr.getHostAddress());
         Log.d("udp", "port:"+dPort);

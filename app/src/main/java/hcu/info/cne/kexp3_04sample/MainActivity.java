@@ -21,6 +21,10 @@ public class MainActivity extends AppCompatActivity {
 
     private final String destAdrs = "10.0.6.139";  // r3pi
     private final int destPort = 50000;
+    private static final String KEY_LINETRACE_ON = "linetrace_on";
+    private boolean isLineTraceOn = false;
+    // true = ボタンは ON/OFF トグル動作（現在の実装）、false = ボタンは単一のモータコマンド送信
+    private boolean linetraceToggleMode = true;
 
     private TextView tv_destip;
     private TextView tv_destport;
@@ -76,7 +80,15 @@ public class MainActivity extends AppCompatActivity {
 
         // Row4: LineTrace
         Button bt_linetrace = findViewById(R.id.bt_linetrace);
-        bt_linetrace.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.linetrace)));
+        if (linetraceToggleMode) {
+            // トグルモード：表示は on/off を切り替える
+            bt_linetrace.setText(isLineTraceOn ? getString(R.string.linetrace_on) : getString(R.string.linetrace_off));
+            bt_linetrace.setOnClickListener(new LineTraceToggleListener(bt_linetrace));
+        } else {
+            // モータ送信モード：ボタンは単にコマンドを送る（表示は短いコマンド名）
+            bt_linetrace.setText(getString(R.string.linetrace_cmd));
+            bt_linetrace.setOnClickListener(new ButtonClickListenerMotor(getString(R.string.linetrace_cmd)));
+        }
 
         // Row5: TP / Distance (Light removed)
         Button bt_tp = findViewById(R.id.bt_tp);
@@ -86,6 +98,18 @@ public class MainActivity extends AppCompatActivity {
 
         UDP_Receive udpr = new UDP_Receive(mHandler);
         udpr.start();
+
+        // 初回起動時はトグルモードなら LineTrace を OFF としてデバイス側に送信して同期する
+        if (savedInstanceState == null) {
+            isLineTraceOn = false;
+            if (linetraceToggleMode) {
+                String payload = getString(R.string.linetrace_off) + "\n";
+                Log.d("LineTrace", "Initial sync: sending \"" + payload.trim() + "\"");
+                UDP_Send us = new UDP_Send(destAdrs, destPort, payload);
+                try { us.start(); } catch (IllegalThreadStateException e) { Log.e("UDP", "Thread error", e); }
+                try { us.join(); } catch (InterruptedException e) { Log.e("UDP", "Join error", e); }
+            }
+        }
     }
 
     private final Handler mHandler = new Handler(Looper.getMainLooper()) {
@@ -93,9 +117,21 @@ public class MainActivity extends AppCompatActivity {
         public void handleMessage(Message msg) {
             if (msg.what == 1) {
                 String readMessage = (String) msg.obj;
+                if (readMessage == null) return;
+                String trimmed = readMessage.trim();
+
+                // 受信表示は常に更新
                 count++;
                 TextView tv_recv = findViewById(R.id.tv_recv);
-                tv_recv.setText(getString(R.string.recv_data_format, count, readMessage));
+                tv_recv.setText(getString(R.string.recv_data_format, count, trimmed));
+
+                // 受信文字列が "linetrace" のときはトグルモードのみフラグをトグルして表示を切り替える
+                if (trimmed.equalsIgnoreCase("linetrace") && linetraceToggleMode) {
+                    isLineTraceOn = !isLineTraceOn;
+                    Button bt_linetrace = findViewById(R.id.bt_linetrace);
+                    bt_linetrace.setText(isLineTraceOn ? getString(R.string.linetrace_on) : getString(R.string.linetrace_off));
+                    Log.d("LineTrace", "Received 'linetrace' -> toggled to " + (isLineTraceOn ? "ON" : "OFF"));
+                }
             }
         }
     };
@@ -122,4 +158,51 @@ public class MainActivity extends AppCompatActivity {
             try { uc.join(); } catch (InterruptedException e) { Log.e("UDP", "Join error", e); }
         }
     }
-}
+
+    // LineTrace のトグルリスナ
+    class LineTraceToggleListener implements OnClickListener {
+        private final Button btn;
+        LineTraceToggleListener(Button b) { btn = b; }
+
+        @Override
+        public void onClick(View v) {
+            isLineTraceOn = !isLineTraceOn;
+            String label = isLineTraceOn ? getString(R.string.linetrace_on) : getString(R.string.linetrace_off);
+            btn.setText(label);
+            Log.d("LineTrace", "Toggled: " + (isLineTraceOn ? "ON" : "OFF"));
+            // 送信は文字列で ON/OFF を表現する（"LineTraceOn" / "LineTraceOff"）
+            String payload = (isLineTraceOn ? getString(R.string.linetrace_on) : getString(R.string.linetrace_off)) + "\n";
+            Log.d("LineTrace", "Sending: \"" + payload.trim() + "\"");
+            UDP_Send us = new UDP_Send(destAdrs, destPort, payload);
+            try { us.start(); } catch (IllegalThreadStateException e) { Log.e("UDP", "Thread error", e); }
+            try { us.join(); } catch (InterruptedException e) { Log.e("UDP", "Join error", e); }
+         }
+     }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(KEY_LINETRACE_ON, isLineTraceOn);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        if (savedInstanceState != null) {
+            isLineTraceOn = savedInstanceState.getBoolean(KEY_LINETRACE_ON, false);
+            Button bt_linetrace = findViewById(R.id.bt_linetrace);
+            if (linetraceToggleMode) {
+                bt_linetrace.setText(isLineTraceOn ? getString(R.string.linetrace_on) : getString(R.string.linetrace_off));
+                // 復元時にデバイス側にも現在状態を通知して UI と同期させる（文字列で送信）
+                String payload = (isLineTraceOn ? getString(R.string.linetrace_on) : getString(R.string.linetrace_off)) + "\n";
+                Log.d("LineTrace", "Restore sync: sending \"" + payload.trim() + "\"");
+                UDP_Send us = new UDP_Send(destAdrs, destPort, payload);
+                try { us.start(); } catch (IllegalThreadStateException e) { Log.e("UDP", "Thread error", e); }
+                try { us.join(); } catch (InterruptedException e) { Log.e("UDP", "Join error", e); }
+             } else {
+                 // モードが変わっている場合は表示だけ更新
+                 bt_linetrace.setText(getString(R.string.linetrace_cmd));
+             }
+         }
+     }
+ }

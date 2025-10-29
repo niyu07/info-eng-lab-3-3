@@ -15,7 +15,10 @@
     <string name="backward3">Backward3</string>
 
     <!-- Other controls -->
-    <string name="linetrace">LineTrace (currently OFF)</string>
+    <string name="linetrace_on">LineTraceOn</string>
+    <string name="linetrace_off">LineTraceOff</string>
+    <!-- 送信用の短いコマンド（必要なら ButtonClickListenerMotor に渡す） -->
+    <string name="linetrace_cmd">Linetrace</string>
 
     <!-- Sensor labels (displayed in UI) -->
     <string name="tp">Temperature</string>
