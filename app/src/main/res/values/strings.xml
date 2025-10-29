@@ -36,4 +36,8 @@
     <string name="dest_ip_format">Destination IP=%1$s</string>
     <string name="dest_port_format">Destination Port=%1$d</string>
     <string name="recv_data_format">Received: %1$d %2$s</string>
+
+    <!-- Local IP display -->
+    <string name="local_ip">Local IP</string>
+    <string name="local_ip_format">Local IP=%1$s</string>
 </resources>

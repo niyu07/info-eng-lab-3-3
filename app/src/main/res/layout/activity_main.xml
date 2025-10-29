@@ -28,6 +28,18 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Local IP display (added) -->
+    <TextView
+        android:id="@+id/tv_localip"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:text="@string/local_ip"
+        app:layout_constraintTop_toBottomOf="@id/tv_destport"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <TextView
         android:id="@+id/tv_recv"
         android:layout_width="0dp"
@@ -35,7 +47,7 @@
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
         android:text="@string/recv_data"
-        app:layout_constraintTop_toBottomOf="@id/tv_destport"
+        app:layout_constraintTop_toBottomOf="@id/tv_localip"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 

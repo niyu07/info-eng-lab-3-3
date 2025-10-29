@@ -16,10 +16,21 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import android.util.Log;
+import android.content.Context;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
+import android.text.format.Formatter;
+
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
+import java.util.Enumeration;
 
 public class MainActivity extends AppCompatActivity {
 
-    private final String destAdrs = "10.0.6.139";  // r3pi
+    private final String destAdrs = "10.0.6.139";  // r3piの固定
+    private String localAdrs; // 自分のIPアドレス
     private final int destPort = 50000;
     private static final String KEY_LINETRACE_ON = "linetrace_on";
     private boolean isLineTraceOn = false;
@@ -28,6 +39,7 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView tv_destip;
     private TextView tv_destport;
+    private TextView tv_localip;
     private TextView tv_recv;
     private TextView tv_msg;
     private TextView[] tv = new TextView[2];
@@ -44,9 +56,16 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
+        localAdrs = getLocalIpAddress();
+        Log.d("IP", "Local IP (initial): " + localAdrs);
+
         tv_destip = findViewById(R.id.tv_destip);
         tv_destip.setText(getString(R.string.dest_ip_format, destAdrs));
         tv_destport = findViewById(R.id.tv_destport);
+        tv_localip = findViewById(R.id.tv_localip);
+        // Display current localAdrs immediately (fallback to Not found); onResume will refresh
+        String showLocalNow = (localAdrs == null || "0.0.0.0".equals(localAdrs)) ? "Not found" : localAdrs;
+        tv_localip.setText(getString(R.string.local_ip_format, showLocalNow));
         tv_destport.setText(getString(R.string.dest_port_format, destPort));
 
         tv_recv = findViewById(R.id.tv_recv);
@@ -205,4 +224,68 @@ public class MainActivity extends AppCompatActivity {
              }
          }
      }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 更新処理を走らせて UI に表示
+        updateLocalIpDisplay();
+    }
+
+    // 非同期で IP を取得して UI を更新する
+    private void updateLocalIpDisplay() {
+        new Thread(() -> {
+            String ip = getLocalIpAddressEnhanced();
+            localAdrs = ip;
+            Log.d("IP", "updateLocalIpDisplay -> " + ip);
+            runOnUiThread(() -> {
+                if (tv_localip != null) {
+                    String show = (ip == null || "0.0.0.0".equals(ip)) ? "Not found" : ip;
+                    tv_localip.setText(getString(R.string.local_ip_format, show));
+                }
+            });
+        }).start();
+    }
+
+    // WifiManager で取得を試し、失敗したら NetworkInterface 列挙にフォールバック
+    private String getLocalIpAddressEnhanced() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm != null) {
+                WifiInfo wi = wm.getConnectionInfo();
+                if (wi != null) {
+                    int ip = wi.getIpAddress();
+                    if (ip != 0) {
+                        try {
+                            String formatted = Formatter.formatIpAddress(ip);
+                            if (formatted != null && formatted.length() > 0 && !formatted.equals("0.0.0.0")) return formatted;
+                        } catch (Exception e) {
+                            // ignore and fallback
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w("IP", "Wifi IP retrieval failed", e);
+        }
+        return getLocalIpAddress();
+    }
+
+    private String getLocalIpAddress() {
+        try {
+            for (Enumeration<NetworkInterface> en = NetworkInterface.getNetworkInterfaces(); en.hasMoreElements();) {
+                NetworkInterface intf = en.nextElement();
+                if (!intf.isUp() || intf.isLoopback()) continue;
+                for (Enumeration<InetAddress> enumIpAddr = intf.getInetAddresses(); enumIpAddr.hasMoreElements();) {
+                    InetAddress inetAddress = enumIpAddr.nextElement();
+                    if (!inetAddress.isLoopbackAddress() && inetAddress instanceof Inet4Address) {
+                        return inetAddress.getHostAddress();
+                    }
+                }
+            }
+        } catch (SocketException ex) {
+            Log.e("IP", "Failed to get local IP", ex);
+        }
+        return "0.0.0.0";
+    }
  }
